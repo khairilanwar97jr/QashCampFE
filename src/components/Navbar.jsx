@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { HashLink } from "react-router-hash-link";
 import { Link, useLocation } from "react-router-dom";
-import LogoImg from "../assets/qashcamp-navbar-invert-optimized.png";
+import LogoImg from "../assets/qashcamp_gif.gif";
 import AuthModal from "./AuthModal";
 import Login from "./LoginForm";
 import Register from "./Register";
@@ -62,7 +62,7 @@ export default function Navbar() {
             <div
               className="flex h-12 w-[88px] sm:h-14 sm:w-[100px] items-center justify-center rounded-lg px-1 transition-transform duration-300 group-hover:scale-105 shrink-0"
             >
-              <img src={LogoImg} alt="QashCamp Logo" width="668" height="319" className="h-auto w-full object-contain" />
+              <img src={LogoImg} alt="QashCamp Logo" width="357" height="264" className="h-full w-full -translate-y-[3px] scale-150 object-contain mix-blend-multiply" />
             </div>
             <div className="text-left">
               <span className="font-mono text-[8px] md:text-[9px] block tracking-[0.22em] text-[#C6A969] font-black uppercase leading-none">
