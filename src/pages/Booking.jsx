@@ -107,7 +107,35 @@ import html2canvas from 'html2canvas'; // Add this line
 import { AnimatePresence, motion } from "framer-motion";
 
 import ZoomOnHover from "../components/ZoomOnHover"; // import the new component
+import useTentAvailability, { formatLocalDate } from "./useTentAvailability";
 const API_URL = import.meta.env.VITE_API_URL;
+const PACKAGE_IDS = {
+  Belantara: 10,
+  Awan: 1,
+  Purnama: 2,
+  Senja: 3,
+  Lestari: 4,
+  Embun: 5,
+  Aurora: 6,
+  Rimbayu: 7,
+  Voucher: 8,
+  Gelora: 9,
+};
+
+const STANDALONE_ADD_ON_IDS = { 11: 18, 12: 19, 13: 20 };
+
+function getDepositPerUnit(packageName) {
+  switch (packageName?.toLowerCase()) {
+    case "rimbayu":
+    case "gelora":
+    case "belantara":
+      return 100;
+    case "voucher":
+      return 0;
+    default:
+      return 50;
+  }
+}
 
 
 export default function Booking() {
@@ -123,16 +151,13 @@ export default function Booking() {
   const selectedPackage =
     bookingData?.package?.name || location.state?.packageName;
 
-  const selectedPackageId =
-    bookingData?.package?.id || location.state?.packageId;
-
-
-  const bookingType =
-    bookingData?.booking_type || location.state?.type || "BOOKING";
+  const selectedPackageId = bookingData?.package?.id ?? location.state?.packageId ?? PACKAGE_IDS[selectedPackage];
+  const standaloneAddOnId = STANDALONE_ADD_ON_IDS[selectedPackageId];
+  const isStandaloneCheckout = !isExistingBooking && Boolean(standaloneAddOnId);
 
   const formMode = isExistingBooking
     ? (location.state?.type ?? "FINAL_PAYMENT")
-    : (location.state?.type ?? "BOOKING");
+    : isStandaloneCheckout ? "WALK_IN" : (location.state?.type ?? "BOOKING");
 
   const isWalkIn = formMode === "WALK_IN";
   const isBooking = formMode === "BOOKING";
@@ -141,12 +166,12 @@ export default function Booking() {
   const canChooseAddOns =
     isWalkIn || isExistingBooking;
 
-  const selectedPackagePrice = Number(
-    bookingData?.package_price ?? location.state?.packagePrice ?? 0
-  );
-
-  const depositAmount = Number(
-    bookingData?.deposit_amount ?? location.state?.depositAmount ?? 0
+  const [refreshedPricing, setRefreshedPricing] = useState(null);
+  const selectedPackagePrice = Number(isExistingBooking
+    ? bookingData?.package_price ?? bookingData?.package?.price ?? 0
+    : (refreshedPricing && refreshedPricing.packageId === selectedPackageId
+      ? refreshedPricing.price
+      : location.state?.packagePrice) ?? 0
   );
 
   const packageThumbnails = {
@@ -195,13 +220,15 @@ export default function Booking() {
   };
 
   const thumbnails = packageThumbnails[selectedPackage] || [];
-  const latestPhotos = latestPackagePhotos[selectedPackage] || [];
+  const latestPhotos = latestPackagePhotos[selectedPackage] || location.state?.packageImages || [];
   const packageImg = packageImages[selectedPackage] || null;
 
   const [showModal, setShowModal] = useState(false);
   const [selectedAddOns, setSelectedAddOns] = useState([]);
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+  const [requestedQuantity, setRequestedQuantity] = useState(1);
+  const [submissionMessage, setSubmissionMessage] = useState("");
   const [blockedRanges, setBlockedRanges] = useState([]);
   const [blockedDatesLoading, setBlockedDatesLoading] = useState(false);
   const [dateAvailabilityMessage, setDateAvailabilityMessage] = useState("");
@@ -211,6 +238,34 @@ export default function Booking() {
     return new Date(today.getFullYear(), today.getMonth(), 1);
   });
   const datePickerRef = useRef(null);
+  const tentAvailability = useTentAvailability(
+    isExistingBooking ? null : selectedPackageId,
+    startDate, endDate, calendarMonth, Boolean(activeDatePicker),
+    isStandaloneCheckout ? standaloneAddOnId : undefined
+  );
+  const isTent = tentAvailability.mode === "tent";
+  const supportsQuantity = isTent || isStandaloneCheckout;
+  const maxQuantity = tentAvailability.range?.quantity;
+  const quantity = isExistingBooking
+    ? Math.max(1, Number(bookingData?.quantity) || 1)
+    : supportsQuantity && maxQuantity !== undefined
+      ? Math.min(requestedQuantity, Math.max(1, maxQuantity))
+      : supportsQuantity ? requestedQuantity : 1;
+  const depositAmount = isExistingBooking
+    ? Number(bookingData?.deposit_amount ?? 0)
+    : getDepositPerUnit(selectedPackage) * quantity;
+  const availabilityBlocksCheckout = !isExistingBooking && tentAvailability.mode !== "legacy"
+    && (!supportsQuantity || !maxQuantity);
+
+  useEffect(() => {
+    setRequestedQuantity(1);
+  }, [selectedPackageId]);
+
+  useEffect(() => {
+    if (maxQuantity !== undefined) {
+      setRequestedQuantity((current) => Math.min(current, Math.max(1, maxQuantity)));
+    }
+  }, [maxQuantity]);
   // Calculate number of nights safely. Example: Apr 10 -> Apr 11 = 1 night.
   let numNights = 0;
   if (startDate && endDate) {
@@ -221,23 +276,25 @@ export default function Booking() {
   }
 
   // Total price from package selected on homepage
-  const basePackagePrice = selectedPackagePrice;
+  const basePackagePrice = selectedPackagePrice * quantity;
   const additionalNights = Math.max(numNights - 1, 0);
   const additionalNightCharge = additionalNights * 50;
   const packagePrice = basePackagePrice + additionalNightCharge;
-  const addOnsTotal = selectedAddOns.reduce(
+  const checkoutAddOns = selectedAddOns.filter(({ id }) => Number(id) !== standaloneAddOnId);
+  const addOnsTotal = checkoutAddOns.reduce(
     (sum, a) => sum + Number(a.price || 0) * Number(a.selectedQuantity || 1),
     0
   );
 
-  const selectedAddOnsPayload = selectedAddOns.map((addOn) => ({
+  const selectedAddOnsPayload = checkoutAddOns.map((addOn) => ({
     addonId: addOn.id,
     quantity: Number(addOn.selectedQuantity || 1),
   }));
   const totalPrice = packagePrice + addOnsTotal + depositAmount;
-  const apiTotal = isExistingBooking
-    ? basePackagePrice + additionalNightCharge + addOnsTotal
-    : bookingType === "BOOKING"
+  const paidBusinessAmount = isExistingBooking ? Number(bookingData?.total_paid ?? 0) : 0;
+  const apiTotal = isFinalPayment
+    ? totalPrice - paidBusinessAmount
+    : isBooking
       ? depositAmount
       : totalPrice;
 
@@ -302,7 +359,7 @@ export default function Booking() {
     const fetchBooking = async () => {
       try {
         const res = await fetch(
-          `${API_URL}/api/bookings/getBooking?ref=${bookingRef}`
+          `${API_URL}/api/bookings/getBooking?ref=${encodeURIComponent(bookingRef)}`
         );
 
         const data = await res.json();
@@ -320,19 +377,12 @@ export default function Booking() {
   }, [bookingRef]);
 
   useEffect(() => {
-    const packageId = selectedPackageId || packageIdMapping[selectedPackage];
-
-    if (!packageId) {
+    const packageId = selectedPackageId;
+    if (!packageId || tentAvailability.mode !== "legacy" || isFinalPayment) {
       setBlockedRanges([]);
+      setBlockedDatesLoading(false);
       return;
     }
-
-    const formatDate = (date) => {
-      const year = date.getFullYear();
-      const month = String(date.getMonth() + 1).padStart(2, "0");
-      const day = String(date.getDate()).padStart(2, "0");
-      return `${year}-${month}-${day}`;
-    };
 
     const today = new Date();
     const oneYearFromToday = new Date(today);
@@ -345,12 +395,13 @@ export default function Booking() {
 
       try {
         const res = await fetch(
-          `${API_URL}/api/packages/${packageId}/blocked-dates?startDate=${formatDate(today)}&endDate=${formatDate(oneYearFromToday)}`,
+          `${API_URL}/api/packages/${packageId}/blocked-dates?startDate=${formatLocalDate(today)}&endDate=${formatLocalDate(oneYearFromToday)}`,
           { signal: controller.signal }
         );
         if (!res.ok) throw new Error("Unable to load booked dates.");
 
         const data = await res.json();
+        if (controller.signal.aborted) return;
         const rawBlocked = Array.isArray(data.blockedRanges) ? data.blockedRanges : [];
         // If viewing an existing booking, allow its own bookingRef dates to remain selectable
         const filteredBlocked = bookingRef
@@ -370,7 +421,7 @@ export default function Booking() {
 
     fetchBlockedDates();
     return () => controller.abort();
-  }, [selectedPackageId, selectedPackage]);
+  }, [selectedPackageId, tentAvailability.mode, tentAvailability.revision, isFinalPayment, bookingRef]);
 
   useEffect(() => {
     if (!bookingData) return;
@@ -457,19 +508,6 @@ export default function Booking() {
   const [campLocation, setCampLocation] = useState("");
   const [submittedData, setSubmittedData] = useState(null);
   const [formErrors, setFormErrors] = useState([]);
-
-  const packageIdMapping = {
-    Belantara: 10,
-    Awan: 1,
-    Purnama: 2,
-    Senja: 3,
-    Lestari: 4,
-    Embun: 5,
-    Aurora: 6,
-    Rimbayu: 7,
-    Voucher: 8,
-    Gelora: 9,
-  };
 
   const tentPackages = {
     Belantara: {
@@ -619,6 +657,8 @@ export default function Booking() {
   const [finalSummary, setFinalSummary] = useState(null);
   const [showTerms, setShowTerms] = useState(false);
   const [agreed, setAgreed] = useState(false);
+  const checkoutDisabled = totalPrice === 0 || !agreed || loading || availabilityBlocksCheckout
+    || (isFinalPayment && !bookingData?.id);
   const [hasReadTerms, setHasReadTerms] = useState(false);
   const [showTooltip, setShowTooltip] = useState(false);
   const [shakeTerms, setShakeTerms] = useState(false);
@@ -638,7 +678,7 @@ export default function Booking() {
   const [popupResolver, setPopupResolver] = useState(null);
 
   const selectionOverlapsBlockedRange = (selectionStart, selectionEnd) => {
-    if (!selectionStart || !selectionEnd) return false;
+    if (tentAvailability.mode !== "legacy" || !selectionStart || !selectionEnd) return false;
 
     return blockedRanges.some(({ startDate: blockedStart, endDate: blockedEnd }) => (
       selectionStart <= blockedEnd && selectionEnd >= blockedStart
@@ -679,16 +719,10 @@ export default function Booking() {
     setDateAvailabilityMessage("");
   };
 
-  const formatLocalDate = (date) => {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
-  };
-
   const isCalendarDateDisabled = (dateValue, pickerType) => {
     const today = formatLocalDate(new Date());
     if (blockedDatesLoading || dateValue < today) return true;
+    if (isTent && !(tentAvailability.calendar?.quantities[dateValue] > 0)) return true;
     if (selectionOverlapsBlockedRange(dateValue, dateValue)) return true;
 
     return pickerType === "end" && (!startDate || dateValue <= startDate || selectionOverlapsBlockedRange(startDate, dateValue));
@@ -744,7 +778,9 @@ export default function Booking() {
             const dateValue = formatLocalDate(new Date(year, month, index + 1));
             const disabled = isCalendarDateDisabled(dateValue, pickerType);
             const isPastDate = dateValue < formatLocalDate(new Date());
-            const isBookedDate = selectionOverlapsBlockedRange(dateValue, dateValue);
+            const isBookedDate = isTent
+              ? tentAvailability.calendar?.quantities[dateValue] === 0
+              : selectionOverlapsBlockedRange(dateValue, dateValue);
             const selected = pickerType === "start" ? startDate === dateValue : endDate === dateValue;
 
             return (
@@ -774,6 +810,12 @@ export default function Booking() {
         <p className="mt-3 text-[10px] font-semibold text-stone-500">
           <span className="text-stone-400">Grey</span> = past, <span className="text-red-500">red</span> = booked.
         </p>
+        {isTent && !tentAvailability.calendar && <p role="status" className="mt-2 text-xs">Checking dates…</p>}
+        {isTent && tentAvailability.calendar?.error && (
+          <button type="button" className="mt-2 text-xs font-semibold underline" onClick={tentAvailability.refresh}>
+            Some dates could not be checked. Retry
+          </button>
+        )}
       </div>
     );
   };
@@ -800,10 +842,33 @@ export default function Booking() {
     if (selectionOverlapsBlockedRange(startDate, endDate)) {
       errors.push("Selected dates overlap a booked date range.");
     }
+    if (availabilityBlocksCheckout) errors.push("Confirm rental availability for the selected dates.");
     if (!campLocation.trim()) errors.push("Campsite Name is required.");
     if (totalPrice === 0) errors.push("Please choose an official configuration package setup.");
 
     return errors;
+  };
+
+  const refreshBookingPricing = async () => {
+    const requests = [fetch(`${API_URL}/api/packages/${selectedPackageId}`)];
+    if (selectedAddOns.length) requests.push(fetch(`${API_URL}/api/addon`));
+    const [packageResponse, addOnsResponse] = await Promise.all(requests);
+    if (!packageResponse.ok || (addOnsResponse && !addOnsResponse.ok)) {
+      throw new Error("Current pricing could not be loaded.");
+    }
+    const pkg = await packageResponse.json();
+    if (pkg.price == null || !Number.isFinite(Number(pkg.price))) {
+      throw new Error("Current package pricing is unavailable.");
+    }
+    if (addOnsResponse) {
+      const addOns = await addOnsResponse.json();
+      const prices = new Map(addOns.map((item) => [item.id, item.price]));
+      setSelectedAddOns((items) => items.map((item) => ({
+        ...item,
+        price: prices.get(item.id) ?? item.price,
+      })));
+    }
+    setRefreshedPricing({ packageId: selectedPackageId, price: pkg.price });
   };
 
   useEffect(() => {
@@ -892,7 +957,7 @@ export default function Booking() {
           }}
         >
           {/* Package Title Header Block */}
-          {selectedPackage && tentPackages[selectedPackage] && (
+          {(tentPackages[selectedPackage] || standaloneAddOnId) && (
             <div className="border-b pb-4 mb-5 w-full flex items-center justify-between" style={{ borderColor: "#E5DCB9" }}>
               <h2
                 className="text-xl sm:text-2xl font-bold tracking-wide pl-3 border-l-4"
@@ -901,7 +966,7 @@ export default function Booking() {
                   borderColor: "#B39658"
                 }}
               >
-                {tentPackages[selectedPackage].name}
+                {tentPackages[selectedPackage]?.name ?? selectedPackage}
               </h2>
               <span className="text-[10px] uppercase font-bold tracking-widest bg-stone-200 px-2.5 py-1 rounded-md text-stone-600 border border-stone-300">
                 Selected Pack
@@ -996,7 +1061,7 @@ export default function Booking() {
           </div>
 
           {/* Technical Specification Checklist with Roasted Tone Layout */}
-          {selectedPackage && (
+          {tentPackages[selectedPackage] && (
             <div
               className="mt-6 w-full px-5 py-4 rounded-xl text-xs sm:text-sm space-y-3 border relative overflow-hidden shadow-xs"
               style={{ backgroundColor: "#EBE2CD", borderColor: "#D3C6A2" }}
@@ -1050,7 +1115,7 @@ export default function Booking() {
                   <div className="relative">
                     <button
                       type="button"
-                      disabled={blockedDatesLoading}
+                      disabled={blockedDatesLoading || tentAvailability.mode === "checking" || tentAvailability.mode === "error" || isFinalPayment}
                       onClick={() => {
                         if (startDate) {
                           const [year, month] = startDate.split("-").map(Number);
@@ -1075,7 +1140,7 @@ export default function Booking() {
                   <div className="relative">
                     <button
                       type="button"
-                      disabled={blockedDatesLoading}
+                      disabled={blockedDatesLoading || tentAvailability.mode === "checking" || tentAvailability.mode === "error" || isFinalPayment}
                       onClick={() => {
                         if (endDate) {
                           const [year, month] = endDate.split("-").map(Number);
@@ -1099,7 +1164,40 @@ export default function Booking() {
                   {dateAvailabilityMessage}
                 </p>
               )}
+              {tentAvailability.mode === "checking" && <p role="status" className="mt-2 text-xs">Checking tent inventory…</p>}
+              {tentAvailability.mode === "error" && (
+                <button type="button" onClick={tentAvailability.refresh} className="mt-2 self-start text-xs font-semibold text-red-700 underline">
+                  Tent inventory could not be checked. Retry
+                </button>
+              )}
             </div>
+
+            {supportsQuantity && (
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E5DCB9] p-3">
+                <div>
+                  <p id="rental-quantity-label" className="text-sm font-bold text-[#43613D]">{isTent ? "Tent quantity" : "Rental quantity"}</p>
+                  <p role="status" className="text-xs text-stone-600">
+                    {!startDate || !endDate || startDate >= endDate ? "Choose dates to check stock."
+                      : tentAvailability.range?.error ? "Availability could not be checked."
+                      : maxQuantity === undefined ? "Checking availability…"
+                      : maxQuantity === 0 ? "No units available for these dates."
+                      : `${maxQuantity} available for your dates`}
+                  </p>
+                  {tentAvailability.range?.error && (
+                    <button type="button" className="text-xs font-semibold underline" onClick={tentAvailability.refresh}>Retry</button>
+                  )}
+                </div>
+                <div role="group" aria-labelledby="rental-quantity-label" className="flex items-center gap-2">
+                  <button type="button" aria-label="Decrease quantity" disabled={loading || !maxQuantity || quantity <= 1}
+                    className="min-h-11 min-w-11 rounded-lg border border-[#E5DCB9] font-bold disabled:opacity-40"
+                    onClick={() => setRequestedQuantity(quantity - 1)}>−</button>
+                  <output aria-label="Selected quantity" className="min-w-6 text-center font-bold">{quantity}</output>
+                  <button type="button" aria-label="Increase quantity" disabled={loading || !maxQuantity || quantity >= maxQuantity}
+                    className="min-h-11 min-w-11 rounded-lg border border-[#E5DCB9] font-bold disabled:opacity-40"
+                    onClick={() => setRequestedQuantity(quantity + 1)}>+</button>
+                </div>
+              </div>
+            )}
 
             <div>
               <p className="mb-2 text-xs font-black sm:text-sm" style={{ color: "#B91C1C" }}>
@@ -1181,7 +1279,7 @@ export default function Booking() {
               style={{ backgroundColor: "#EBE2CD", borderColor: "#D3C6A2", color: "#544E45" }}
             >
               <p className={`font-bold flex justify-between ${packagePrice === 0 ? "text-red-600" : ""}`} style={{ color: packagePrice > 0 ? "#43613D" : "" }}>
-                <span>Base Package Rate:</span>
+                <span>Base Package Rate{(supportsQuantity || isExistingBooking) && ` (× ${quantity})`}:</span>
                 <span>{basePackagePrice > 0 ? `RM${basePackagePrice}` : "None Selected"}</span>
               </p>
 
@@ -1192,10 +1290,16 @@ export default function Booking() {
                 </div>
               )}
 
-              {!isExistingBooking && (
+              {(!isExistingBooking || isFinalPayment) && (
                 <p className="font-semibold text-xs flex justify-between text-stone-600 border-t pt-2 mt-2" style={{ borderColor: "#D3C6A2" }}>
                   <span>Security Deposit (Refundable):</span>
                   <span>RM{depositAmount}</span>
+                </p>
+              )}
+              {isFinalPayment && (
+                <p className="flex justify-between text-xs font-semibold text-stone-600">
+                  <span>Amount already paid:</span>
+                  <span>−RM{paidBusinessAmount.toFixed(2)}</span>
                 </p>
               )}
 
@@ -1206,7 +1310,7 @@ export default function Booking() {
                 <div className="mt-3 pt-3 border-t" style={{ borderColor: "#D3C6A2" }}>
                   <p className="font-bold text-[10px] uppercase tracking-wider mb-2" style={{ color: "#9E8243" }}>Auxiliary Customizations</p>
                   <ul className="list-none space-y-1.5 text-xs">
-                    {selectedAddOns.map((a) => (
+                    {checkoutAddOns.map((a) => (
                       <li key={a.id} className="flex justify-between items-center bg-stone-100/60 px-2.5 py-2 rounded-lg border" style={{ borderColor: "#D3C6A2" }}>
                         <span className="font-semibold text-stone-700">
                           {a.name}{(a.selectedQuantity || 1) > 1 ? ` × ${a.selectedQuantity}` : ""}
@@ -1268,7 +1372,7 @@ export default function Booking() {
               className={`mt-6 border-t pt-4 text-base font-bold flex justify-between items-center ${summaryTheme.total}`}
               style={{ borderColor: "#E5DCB9" }}
             >
-              <span style={{ color: "#544E45" }}>Total Invoice Amount:</span>
+              <span style={{ color: "#544E45" }}>{isFinalPayment ? "Remaining balance:" : "Total Invoice Amount:"}</span>
               <span className="text-2xl sm:text-3xl tracking-tight" style={{ color: "#43613D" }}>
                 RM{(Number(apiTotal) + 1.25).toFixed(2)}
               </span>
@@ -1370,10 +1474,12 @@ export default function Booking() {
             </div>
             {/* Submission Pipeline Trigger */}
             <div className="w-full mt-5">
+              {submissionMessage && <p role="alert" className="mb-3 text-sm font-semibold text-red-700">{submissionMessage}</p>}
               <button
                 type="submit"
                 onClick={async (e) => {
                   e.preventDefault();
+                  if (checkoutDisabled) return;
                   const validationErrors = validateBookingForm();
 
                   if (validationErrors.length > 0) {
@@ -1383,6 +1489,7 @@ export default function Booking() {
                   }
 
                   setFormErrors([]);
+                  setSubmissionMessage("");
 
                   setLoading(true);
                   // 2. SCREENSHOT CAPTURE BLOCK
@@ -1430,10 +1537,9 @@ if (summaryRef.current) {
                   if (isFinalPayment) {
                     payload = {
                       bookingId: bookingData?.id,
-                      bookingRef: bookingRef,
                       addOns: selectedAddOnsPayload,
                       extraNightCount: additionalNights,
-                      summarySnapshot: summaryScreenshotBase64, // 👇 INJECTED HERE
+                      ...(summaryScreenshotBase64 && { summarySnapshot: summaryScreenshotBase64 }),
                     };
                   } else {
                     payload = {
@@ -1446,12 +1552,13 @@ if (summaryRef.current) {
                       address3,
                       startDate,
                       endDate,
-                      packageId: selectedPackageId ?? packageIdMapping[selectedPackage],
+                      packageId: Number(selectedPackageId),
+                      quantity,
                       addOns: selectedAddOnsPayload,
                       phoneNo: rawPhone,
                       emailAddr: email,
                       campPlace: campLocation,
-                      package_price: basePackagePrice,
+                      package_price: selectedPackagePrice,
                       deposit_amount: depositAmount,
                       total: apiTotal,
                       summarySnapshot: summaryScreenshotBase64,
@@ -1459,11 +1566,9 @@ if (summaryRef.current) {
                   }
 
                   try {
-                    let endpoint = isFinalPayment
-                      ? `${API_URL}/api/bookings/pay-final`
-                      : `${API_URL}/api/bookings/book`;
+                    const action = isFinalPayment ? "pay-final" : isStandaloneCheckout ? "book-standalone" : "book";
 
-                    const res = await fetch(endpoint, {
+                    const res = await fetch(`${API_URL}/api/bookings/${action}`, {
                       method: "POST",
                       headers: { "Content-Type": "application/json" },
                       body: JSON.stringify(payload),
@@ -1472,12 +1577,11 @@ if (summaryRef.current) {
                     const data = await res.json();
 
                     if (res.ok) {
-                      setLoading(false);
                       const bookingId = data.bookingId || data.id || data.booking?.id;
                       const paymentUrl = bookingId && data.paymentUrl
                         ? data.paymentUrl.replace("bookingId=undefined", `bookingId=${bookingId}`)
                         : data.paymentUrl;
-                      const paidAmount = (Number(apiTotal) + 1.25).toFixed(2);
+                      const paidAmount = Number(isFinalPayment ? data.amount ?? apiTotal + 1.25 : apiTotal + 1.25).toFixed(2);
 
                       if (bookingId) {
                         sessionStorage.setItem(
@@ -1501,26 +1605,36 @@ if (summaryRef.current) {
 
                       setFirstName(""); setLastName(""); setPhone(""); setEmail(""); setIdNumber(""); setCampLocation(""); setAddress1(""); setAddress2(""); setAddress3("");
                     } else {
-                      setLoading(false);
-                      alert(`Submission Error: ${data.message || "Failed tracking logs"}`);
+                      const message = data.message || "Booking could not be submitted.";
+                      setSubmissionMessage(message);
+                      if (res.status === 409) tentAvailability.refresh();
+                      if (!isFinalPayment && /total mismatch/i.test(message)) {
+                        try {
+                          await refreshBookingPricing();
+                        } catch (pricingError) {
+                          setSubmissionMessage(`${message} ${pricingError.message}`);
+                        }
+                      }
                     }
                   } catch (err) {
                     console.error("Booking connection failure:", err);
-                    alert("Network connectivity layer mismatch. Link failure.");
+                    setSubmissionMessage("Unable to submit the booking. Please try again.");
+                  } finally {
+                    setLoading(false);
                   }
                 }}
-                disabled={totalPrice === 0 || !agreed || loading}
+                disabled={checkoutDisabled}
                 className="w-full py-3.5 px-6 rounded-xl transition-all flex-shrink-0 flex items-center justify-center min-h-[52px] text-xs font-bold uppercase tracking-widest text-white shadow-md"
                 style={{
-                  backgroundColor: totalPrice === 0 || !agreed || loading ? "#C8C0AF" : "#43613D",
-                  cursor: totalPrice === 0 || !agreed || loading ? "not-allowed" : "pointer",
-                  boxShadow: totalPrice === 0 || !agreed || loading ? "none" : "0 5px 15px rgba(67, 97, 61, 0.2)"
+                  backgroundColor: checkoutDisabled ? "#C8C0AF" : "#43613D",
+                  cursor: checkoutDisabled ? "not-allowed" : "pointer",
+                  boxShadow: checkoutDisabled ? "none" : "0 5px 15px rgba(67, 97, 61, 0.2)"
                 }}
                 onMouseEnter={(e) => {
-                  if (!(totalPrice === 0 || !agreed || loading)) e.target.style.backgroundColor = "#32492D";
+                  if (!checkoutDisabled) e.target.style.backgroundColor = "#32492D";
                 }}
                 onMouseLeave={(e) => {
-                  if (!(totalPrice === 0 || !agreed || loading)) e.target.style.backgroundColor = "#43613D";
+                  if (!checkoutDisabled) e.target.style.backgroundColor = "#43613D";
                 }}
               >
                 {loading ? (
@@ -1859,6 +1973,7 @@ if (summaryRef.current) {
       {showModal && (
         <AddOnModal
           selected={selectedAddOns}
+          excludedAddOnId={standaloneAddOnId}
           startDate={startDate}
           endDate={endDate}
           readOnly={!canChooseAddOns}

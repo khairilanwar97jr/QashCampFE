@@ -1,6 +1,10 @@
-export default function AddOnNotes({ name = "" }) {
+import { getAddOnTarpSize } from "../data/addOnTarpSizes";
+
+export default function AddOnNotes({ name = "", size }) {
   const normalizedName = name.toLowerCase().replace(/[^a-z0-9]/g, "");
   const notes = [];
+  const displaySize = size ?? getAddOnTarpSize(name);
+  if (displaySize) notes.push(displaySize);
   const isMattress = /mattress|matress|tilam|airbed/.test(normalizedName);
 
   if (isMattress) {

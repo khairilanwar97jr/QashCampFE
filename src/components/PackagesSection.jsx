@@ -48,6 +48,15 @@ import geloraAds1 from "@/assets/gelora_ads1.webp";
 import geloraAds2 from "@/assets/gelora_ads2.webp";
 import geloraAds3 from "@/assets/gelora_ads3.webp";
 import geloraAds4 from "@/assets/gelora_ads4.webp";
+import smallDome1 from "@/assets/smalldome-39-optimized.jpg";
+import smallDome2 from "@/assets/smalldome-40-optimized.jpg";
+import smallDome3 from "@/assets/smalldome-41-optimized.jpg";
+import autoDome1 from "@/assets/autodome-42-optimized.jpg";
+import autoDome2 from "@/assets/autodome-43-optimized.jpg";
+import autoDome3 from "@/assets/autodome-44-optimized.jpg";
+import largeTarp1 from "@/assets/largetarp-45-optimized.jpg";
+import largeTarp2 from "@/assets/largetarp-46-optimized.jpg";
+import largeTarp3 from "@/assets/largetarp-47-optimized.jpg";
 
 import { useNavigate } from "react-router-dom";
 
@@ -55,6 +64,7 @@ export default function PackageSection() {
   const navigate = useNavigate();
   const [loadingTarget, setLoadingTarget] = useState(null);
   const [packageSlide, setPackageSlide] = useState(0);
+  const [selectedCategory, setSelectedCategory] = useState("Tent");
 
   useEffect(() => {
     const sliderImages = [
@@ -289,6 +299,45 @@ export default function PackageSection() {
       ]
     },
     {
+      displayName: "Small Dome",
+      name: "Small Dome",
+      packageId: 11,
+      packagePrice: 50,
+      category: "Dome",
+      price: "RM50",
+      addOnPrice: "RM20",
+      images: [smallDome1, smallDome2, smallDome3],
+      specs: [{ label: "Size", value: "300 × 300 × 210 cm" }],
+      available: true,
+      imagePosition: "object-[50%_65%]",
+    },
+    {
+      displayName: "Auto Dome",
+      name: "Auto Dome",
+      packageId: 12,
+      packagePrice: 90,
+      category: "Dome",
+      price: "RM90",
+      addOnPrice: "RM50",
+      images: [autoDome1, autoDome2, autoDome3],
+      specs: [{ label: "Size", value: "310 × 310 × 210 cm" }],
+      available: true,
+      imagePosition: "object-[50%_65%]",
+    },
+    {
+      displayName: "Large Tarp",
+      name: "Large Tarp",
+      packageId: 13,
+      packagePrice: 40,
+      category: "Dome",
+      price: "RM40",
+      addOnPrice: "RM20",
+      images: [largeTarp1, largeTarp2, largeTarp3],
+      specs: [{ label: "Size", value: "500 × 400 cm" }],
+      available: true,
+      imagePosition: "object-[50%_65%]",
+    },
+    {
       packageId: 8,
       displayName: "Voucher Cookies",
       name: "Voucher",
@@ -331,6 +380,7 @@ export default function PackageSection() {
             packageId: packageDetail?.id ?? item.packageId,
             packagePrice,
             depositAmount,
+            ...(item.category === "Dome" && { packageImages: item.images }),
           },
         });
         setLoadingTarget(null);
@@ -372,11 +422,33 @@ export default function PackageSection() {
         </div>
       </div>
 
+      <div
+        role="group"
+        aria-label="Package category"
+        className="mx-auto mb-8 grid w-72 max-w-full grid-cols-2 gap-1 rounded-full border border-[#e2cda3] bg-[#fffaf0] p-1 shadow-sm"
+      >
+        {["Tent", "Dome"].map((category) => (
+          <button
+            key={category}
+            type="button"
+            aria-pressed={selectedCategory === category}
+            onClick={() => setSelectedCategory(category)}
+            className={`min-h-11 rounded-full px-4 text-sm font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#365132] ${
+              selectedCategory === category
+                ? "bg-[#365132] text-white shadow-sm"
+                : "text-[#365132] hover:bg-[#dce8d9]"
+            }`}
+          >
+            {category === "Dome" ? "Dome & Shelter" : category}
+          </button>
+        ))}
+      </div>
+
       {/* PACKAGES GRID CONTAINER */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 w-full max-w-7xl mx-auto px-6 auto-rows-fr">
-        {items.map((item, i) => (
+        {items.filter((item) => (item.category ?? "Tent") === selectedCategory).map((item, i) => (
           <motion.div
-            key={i}
+            key={item.name}
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
@@ -389,7 +461,7 @@ export default function PackageSection() {
             >
               <Card
                 className={`rounded-2xl overflow-hidden bg-white border border-neutral-200/60 shadow-[0_4px_25px_rgba(0,0,0,0.03)] hover:shadow-[0_20px_40px_rgba(0,0,0,0.08)] transition-all duration-500 flex flex-col h-full relative group ${
-                  !item.available ? "opacity-60 filter grayscale" : ""
+                  !item.available && item.packageId != null ? "opacity-60 filter grayscale" : ""
                 }`}
               >
                 
@@ -403,7 +475,7 @@ export default function PackageSection() {
                         alt={`${item.name} package view ${(packageSlide % item.images.length) + 1}`}
                         loading="lazy"
                         decoding="async"
-                        className="absolute inset-0 w-full h-full object-cover will-change-transform"
+                        className={`absolute inset-0 w-full h-full object-cover will-change-transform ${item.imagePosition ?? ""}`}
                         initial={{ x: "18%", opacity: 0 }}
                         animate={{ x: 0, opacity: 1 }}
                         exit={{ x: "-18%", opacity: 0 }}
@@ -423,11 +495,13 @@ export default function PackageSection() {
                     />
                   )}
                   
-                  <div className="absolute top-4 left-4 z-10">
-                    <span className="text-[9px] font-mono font-bold tracking-wider uppercase bg-white/90 backdrop-blur-md px-2.5 py-1 rounded-md text-neutral-800 shadow-sm border border-black/5">
-                      Dep: RM{item.depositAmount}
-                    </span>
-                  </div>
+                  {item.depositAmount != null && (
+                    <div className="absolute top-4 left-4 z-10">
+                      <span className="text-[9px] font-mono font-bold tracking-wider uppercase bg-white/90 backdrop-blur-md px-2.5 py-1 rounded-md text-neutral-800 shadow-sm border border-black/5">
+                        Dep: RM{item.depositAmount}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 {/* CARD DETAILS */}
@@ -441,11 +515,16 @@ export default function PackageSection() {
                       </h3>
                       <div className="text-right shrink-0">
                         <span className="text-xl font-black tracking-tight text-neutral-900">{item.price}</span>
+                        {item.addOnPrice && (
+                          <span className="mt-1 block text-xs font-semibold text-neutral-700">
+                            {item.addOnPrice} with tent
+                          </span>
+                        )}
                       </div>
                     </div>
 
                     {/* ITEM SPECIFICATIONS LIST */}
-                    <div className="space-y-1.5 mb-6 border-t border-neutral-100 pt-3 overflow-hidden">
+                    {item.specs?.length > 0 && <div className="space-y-1.5 mb-6 border-t border-neutral-100 pt-3 overflow-hidden">
                       {item.specs.map((spec, idx) => (
                         <motion.div 
                           key={idx} 
@@ -460,7 +539,7 @@ export default function PackageSection() {
                           <span className="text-neutral-800 font-medium truncate">{spec.value}</span>
                         </motion.div>
                       ))}
-                    </div>
+                    </div>}
 
                   </div>
 
@@ -472,7 +551,7 @@ export default function PackageSection() {
                         {/* WALK IN BUTTON */}
                         <Button
                           disabled={!!loadingTarget}
-                          className="w-1/2 bg-neutral-100 hover:bg-[#FFC107] text-[#111111] font-bold text-xs uppercase tracking-wider py-5 rounded-xl transition-all duration-300 shadow-sm border border-neutral-200/50 flex items-center justify-center gap-2"
+                          className={`${item.category === "Dome" ? "w-full" : "w-1/2"} bg-neutral-100 hover:bg-[#FFC107] text-[#111111] font-bold text-xs uppercase tracking-wider py-5 rounded-xl transition-all duration-300 shadow-sm border border-neutral-200/50 flex items-center justify-center gap-2`}
                           onClick={() => handleSelectPackage("WALK_IN", item)}
                         >
                           {loadingTarget === `${item.packageId}-WALK_IN` ? (
@@ -486,6 +565,7 @@ export default function PackageSection() {
                         </Button>
 
                         {/* BOOKING BUTTON */}
+                        {item.category !== "Dome" && (
                         <Button
                           disabled={!!loadingTarget}
                           className="w-1/2 bg-[#111111] hover:bg-[#FFC107] text-white hover:text-[#111111] font-bold text-xs uppercase tracking-wider py-5 rounded-xl shadow-md transition-all duration-300 flex items-center justify-center gap-2"
@@ -501,10 +581,11 @@ export default function PackageSection() {
                           )}
                         </Button>
 
+                        )}
                       </div>
                     ) : (
-                      <Button className="w-full bg-neutral-100 text-neutral-400 font-bold text-xs uppercase tracking-widest py-5 rounded-xl cursor-not-allowed shadow-none border border-neutral-200/50">
-                        Unavailable
+                      <Button disabled className="w-full bg-neutral-100 text-neutral-400 font-bold text-xs uppercase tracking-widest py-5 rounded-xl cursor-not-allowed shadow-none border border-neutral-200/50">
+                        Booking unavailable
                       </Button>
                     )}
                   </div>

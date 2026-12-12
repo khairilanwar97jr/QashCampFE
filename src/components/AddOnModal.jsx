@@ -1,12 +1,18 @@
 import { useEffect, useState } from "react";
 import AddOnImage from "./AddOnImage";
 import AddOnNotes from "./AddOnNotes";
+import AddOnCategoryFilter, { domePreviews, matchesAddOnCategory } from "./AddOnCategoryFilter";
 
-export default function AddOnModal({ onClose, onSave, selected, startDate, endDate, readOnly = false }) {
+export default function AddOnModal({ onClose, onSave, selected, startDate, endDate, readOnly = false, excludedAddOnId }) {
   const [addons, setAddons] = useState([]);
   const [selectedItems, setSelectedItems] = useState(selected);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
+  const [category, setCategory] = useState("All");
+  const visibleAddOns = [
+    ...addons.filter((addon) => matchesAddOnCategory(addon, category)),
+    ...(category === "Dome" ? domePreviews : []),
+  ];
 
   const API_URL = import.meta.env.VITE_API_URL; // your Node.js backend
 
@@ -34,10 +40,11 @@ export default function AddOnModal({ onClose, onSave, selected, startDate, endDa
       .then((data) => {
         if (!Array.isArray(data)) throw new Error("Invalid availability response.");
 
-        setAddons(data);
+        const eligibleAddOns = data.filter(({ id }) => Number(id) !== excludedAddOnId);
+        setAddons(eligibleAddOns);
         setSelectedItems((items) =>
           items.flatMap((item) => {
-            const current = data.find((addOn) => addOn.id === item.id);
+            const current = eligibleAddOns.find((addOn) => addOn.id === item.id);
             const availableQuantity = Math.max(
               0,
               Math.floor(Number(current?.availableQuantity) || 0)
@@ -67,7 +74,7 @@ export default function AddOnModal({ onClose, onSave, selected, startDate, endDa
       });
 
     return () => controller.abort();
-  }, [API_URL, startDate, endDate]);
+  }, [API_URL, startDate, endDate, excludedAddOnId]);
 
   const getQuantity = (item) => {
     const quantity = Number(item.availableQuantity);
@@ -140,6 +147,10 @@ export default function AddOnModal({ onClose, onSave, selected, startDate, endDa
             </button>
           </div>
 
+          {!isLoading && !error && addons.length > 0 && (
+            <AddOnCategoryFilter category={category} onChange={setCategory} />
+          )}
+
           {isLoading ? (
             <p className="text-center py-8 text-xs font-semibold italic text-stone-500">
               Checking add-on availability…
@@ -151,9 +162,11 @@ export default function AddOnModal({ onClose, onSave, selected, startDate, endDa
             </div>
           ) : addons.length === 0 ? (
             <p className="text-center py-8 text-xs font-semibold italic text-stone-500">No auxiliary customizations available.</p>
+          ) : visibleAddOns.length === 0 ? (
+            <p className="py-8 text-center text-xs text-stone-500">No add-ons in this category.</p>
           ) : (
             <div className="flex-1 overflow-y-auto pr-1 grid grid-cols-2 lg:grid-cols-3 gap-2 sm:gap-4 max-h-[40vh] md:max-h-[55vh]">
-              {addons.map((addon) => {
+              {visibleAddOns.map((addon) => {
                 const isSelected = selectedItems.some((i) => i.id === addon.id);
                 const selectedItem = selectedItems.find((i) => i.id === addon.id);
                 const quantity = getQuantity(addon);
@@ -161,10 +174,10 @@ export default function AddOnModal({ onClose, onSave, selected, startDate, endDa
                 return (
                   <div
                     key={addon.id}
-                    onClick={() => toggleAddOn(addon)}
+                    onClick={addon.preview ? undefined : () => toggleAddOn(addon)}
                     className={`border rounded-xl p-2 sm:p-3 flex flex-col items-center text-center transition-all duration-200 relative group
                       ${readOnly || !isAvailable ? "cursor-not-allowed" : "cursor-pointer hover:shadow-md transform active:scale-[0.99]"}
-                      ${!isAvailable ? "opacity-50" : ""}
+                      ${!isAvailable && !addon.preview ? "opacity-50" : ""}
                       ${readOnly ? "shadow-[0_5px_14px_rgba(75,85,99,0.22)] grayscale-[20%]" : ""}
                     `}
                     style={{ 
@@ -181,7 +194,7 @@ export default function AddOnModal({ onClose, onSave, selected, startDate, endDa
                         }
                       `}
                     >
-                      {isAvailable ? (readOnly ? "View Only" : "Ready") : "Sold Out"}
+                      {addon.preview ? "Preview" : isAvailable ? (readOnly ? "View Only" : "Ready") : "Sold Out"}
                     </span>
 
                     <AddOnImage
@@ -190,8 +203,10 @@ export default function AddOnModal({ onClose, onSave, selected, startDate, endDa
                     />
                     
                     <h3 className="text-sm font-bold text-stone-800 tracking-tight">{addon.name}</h3>
-                    <AddOnNotes name={addon.name} />
-                    <p className="text-xs font-bold mt-0.5" style={{ color: "#43613D" }}>RM {addon.price}</p>
+                    <AddOnNotes name={addon.name} size={addon.size} />
+                    <p className="text-xs font-bold mt-0.5" style={{ color: "#43613D" }}>
+                      RM {addon.price}{addon.preview && " with tent"}
+                    </p>
                     {isAvailable && (
                       <span
                         className="mt-1 rounded-md border bg-white/90 px-2 py-0.5 text-[10px] font-bold text-stone-700"
