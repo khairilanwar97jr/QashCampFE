@@ -18,6 +18,7 @@ import Register from "../components/Register";
 import LatestBookingsTable from "../components/LatestBookingsTable";
 import BookingChecker from "../components/BookingChecker";
 import CalendarBooked from "../components/CalendarBooked";
+import About from "../components/About";
 import { motion } from "framer-motion";
 import { MessageCircle, X } from "lucide-react";
 import { FaFacebook, FaTiktok } from "react-icons/fa";
@@ -59,6 +60,7 @@ export default function HomePage() {
   ];
 
   const [showModal, setShowModal] = useState(false);
+  const [bannerShade, setBannerShade] = useState();
   const [authMode, setAuthMode] = useState("login"); // or "register"
   const [showWhatsAppModal, setShowWhatsAppModal] = useState(false);
   const [whatsAppMessage, setWhatsAppMessage] = useState("");
@@ -146,7 +148,7 @@ export default function HomePage() {
         )}
       </AuthModal>
       <div className="">
-        <Banner />
+        <Banner onShadeChange={setBannerShade} />
         {/* other content like your packages and booking table */}
       </div>
 
@@ -173,6 +175,7 @@ export default function HomePage() {
                   </div>
                   */}
 
+        <About bannerShade={bannerShade} />
         {/* Check Availability Section */}
         <CalendarBooked/>
         <BookingChecker/>

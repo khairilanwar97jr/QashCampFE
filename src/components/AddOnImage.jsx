@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import { getTarpDisplayName } from "../data/addOnTarpSizes";
 
 export default function AddOnImage({ addon, className }) {
   const [expanded, setExpanded] = useState(false);
+  const displayName = getTarpDisplayName(addon.name);
   const dialogRef = useRef(null);
 
   useEffect(() => {
@@ -21,7 +23,7 @@ export default function AddOnImage({ addon, className }) {
     <>
       <button
         type="button"
-        aria-label={`Enlarge ${addon.name} image`}
+        aria-label={`Enlarge ${displayName} image`}
         className="cursor-zoom-in rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green-800"
         onClick={(event) => {
           event.stopPropagation();
@@ -30,7 +32,7 @@ export default function AddOnImage({ addon, className }) {
       >
         <img
           src={addon.imageUrl || "https://via.placeholder.com/150"}
-          alt={addon.name}
+          alt={displayName}
           className={className}
           loading="lazy"
           decoding="async"
@@ -39,7 +41,7 @@ export default function AddOnImage({ addon, className }) {
       {expanded && createPortal(
         <dialog
           ref={dialogRef}
-          aria-label={`${addon.name} image preview`}
+          aria-label={`${displayName} image preview`}
           className="fixed inset-0 m-auto w-[94vw] max-w-4xl max-h-[92dvh] rounded-2xl bg-stone-950 p-3 text-white shadow-2xl backdrop:bg-black/80"
           onCancel={() => setExpanded(false)}
           onClick={(event) => {
@@ -48,7 +50,7 @@ export default function AddOnImage({ addon, className }) {
           }}
         >
           <div className="flex items-center justify-between gap-4 pb-3">
-            <p className="pl-2 text-sm font-semibold">{addon.name}</p>
+            <p className="pl-2 text-sm font-semibold">{displayName}</p>
             <button
               type="button"
               autoFocus
@@ -61,7 +63,7 @@ export default function AddOnImage({ addon, className }) {
           </div>
           <img
             src={addon.imageUrl || "https://via.placeholder.com/150"}
-            alt={addon.name}
+            alt={displayName}
             className="max-h-[74dvh] w-full rounded-lg object-contain"
           />
         </dialog>,

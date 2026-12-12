@@ -6,16 +6,35 @@ const categories = [
   { value: "All", label: "All" },
   { value: "Dome", label: "Dome & Shelter" },
 ];
-export const domePreviews = [
-  { id: "preview-small-dome", name: "Small Dome", size: "300 × 300 × 210 cm", price: 20, imageUrl: smallDomeImage, preview: true },
-  { id: "preview-auto-dome", name: "Auto Dome", size: "310 × 310 × 210 cm", price: 50, imageUrl: autoDomeImage, preview: true },
-  { id: "preview-large-tarp", name: "Large Tarp", size: "500 × 400 cm", price: 20, imageUrl: largeTarpImage, preview: true },
+const domePreviews = [
+  { id: "preview-small-dome", addOnId: 18, name: "Small Dome", size: "300 × 300 × 210 cm", price: 20, standalonePrice: 50, imageUrl: smallDomeImage, preview: true },
+  { id: "preview-auto-dome", addOnId: 19, name: "Auto Dome", size: "310 × 310 × 210 cm", price: 50, standalonePrice: 90, imageUrl: autoDomeImage, preview: true },
+  { id: "preview-large-tarp", addOnId: 20, name: "Large Tarp", size: "500 × 400 cm", price: 20, standalonePrice: 40, imageUrl: largeTarpImage, preview: true },
 ];
+
+export function getVisibleAddOns(addOns, category, excludedAddOnId) {
+  const visible = addOns.filter((addOn) => matchesAddOnCategory(addOn, category));
+  if (category !== "Dome") return visible;
+
+  const normalizeName = (name) => (name ?? "").toLowerCase().replace(/\s/g, "");
+  const matchesPreview = (addOn, preview) =>
+    Number(addOn.id) === preview.addOnId || normalizeName(addOn.name) === normalizeName(preview.name);
+  return [
+    ...visible.map((addOn) => {
+      const preview = domePreviews.find((item) => matchesPreview(addOn, item));
+      return preview ? { ...addOn, size: preview.size, standalonePrice: preview.standalonePrice } : addOn;
+    }),
+    ...domePreviews.filter((preview) =>
+      preview.addOnId !== Number(excludedAddOnId) &&
+      !visible.some((addOn) => matchesPreview(addOn, preview))
+    ),
+  ];
+}
 
 export function matchesAddOnCategory(addon, category) {
   const name = addon.name ?? "";
   const isTarp = /tarp/i.test(name);
-  if (category === "All") return !isTarp;
+  if (category === "All") return !isTarp && !/\b(?:auto|small)\s*dome\b/i.test(name);
   return isTarp || /dome|shelter|fly\s*sheet/i.test(name);
 }
 

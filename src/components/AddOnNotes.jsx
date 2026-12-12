@@ -1,14 +1,14 @@
 import { getAddOnTarpSize } from "../data/addOnTarpSizes";
 
+const isMattress = (name) => /mattress|matress|tilam|airbed/i.test((name ?? "").replace(/[^a-z0-9]/gi, ""));
+
 export default function AddOnNotes({ name = "", size }) {
   const normalizedName = name.toLowerCase().replace(/[^a-z0-9]/g, "");
   const notes = [];
   const displaySize = size ?? getAddOnTarpSize(name);
   if (displaySize) notes.push(displaySize);
-  const isMattress = /mattress|matress|tilam|airbed/.test(normalizedName);
-
-  if (isMattress) {
-    notes.push("Not for Awan / Senja / Purnama");
+  if (isMattress(name)) {
+    notes.push("Not for Awan and Purnama");
   }
   if (/chair|kerusi/.test(normalizedName)) {
     notes.push("For users under 90 kg.");

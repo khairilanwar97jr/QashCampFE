@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import AddOnImage from "./AddOnImage";
 import AddOnNotes from "./AddOnNotes";
-import AddOnCategoryFilter, { domePreviews, matchesAddOnCategory } from "./AddOnCategoryFilter";
+import { getTarpDisplayName } from "../data/addOnTarpSizes";
+import AddOnCategoryFilter, { getVisibleAddOns } from "./AddOnCategoryFilter";
 
 export default function AddOnModal({ onClose, onSave, selected, startDate, endDate, readOnly = false, excludedAddOnId }) {
   const [addons, setAddons] = useState([]);
@@ -9,10 +10,7 @@ export default function AddOnModal({ onClose, onSave, selected, startDate, endDa
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState("");
   const [category, setCategory] = useState("All");
-  const visibleAddOns = [
-    ...addons.filter((addon) => matchesAddOnCategory(addon, category)),
-    ...(category === "Dome" ? domePreviews : []),
-  ];
+  const visibleAddOns = getVisibleAddOns(addons, category, excludedAddOnId);
 
   const API_URL = import.meta.env.VITE_API_URL; // your Node.js backend
 
@@ -171,26 +169,26 @@ export default function AddOnModal({ onClose, onSave, selected, startDate, endDa
                 const selectedItem = selectedItems.find((i) => i.id === addon.id);
                 const quantity = getQuantity(addon);
                 const isAvailable = isAddOnAvailable(addon);
+                const isSoldOut = !isAvailable && !addon.preview;
                 return (
                   <div
                     key={addon.id}
                     onClick={addon.preview ? undefined : () => toggleAddOn(addon)}
                     className={`border rounded-xl p-2 sm:p-3 flex flex-col items-center text-center transition-all duration-200 relative group
                       ${readOnly || !isAvailable ? "cursor-not-allowed" : "cursor-pointer hover:shadow-md transform active:scale-[0.99]"}
-                      ${!isAvailable && !addon.preview ? "opacity-50" : ""}
                       ${readOnly ? "shadow-[0_5px_14px_rgba(75,85,99,0.22)] grayscale-[20%]" : ""}
                     `}
                     style={{ 
-                      backgroundColor: readOnly ? "#F3F4F6" : isSelected ? "#F3EDE0" : "#EBE2CD", 
-                      borderColor: readOnly ? "#B8BDC5" : isSelected ? "#43613D" : "#D3C6A2"
+                      backgroundColor: isSoldOut ? "#E0DFD7" : readOnly ? "#F3F4F6" : isSelected ? "#F3EDE0" : "#EBE2CD",
+                      borderColor: isSoldOut ? "#C5C2B3" : readOnly ? "#B8BDC5" : isSelected ? "#43613D" : "#D3C6A2"
                     }}
                   >
                     {/* Status Ribbon Badge */}
                     <span 
-                      className={`absolute top-2 right-2 text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md border
+                      className={`pointer-events-none absolute right-2 top-2 z-10 text-[9px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-md border
                         ${isAvailable && !readOnly
                           ? "bg-emerald-100 text-emerald-800 border-emerald-300" 
-                          : "bg-stone-200 text-stone-500 border-stone-300"
+                          : "bg-stone-300 text-stone-700 border-stone-400"
                         }
                       `}
                     >
@@ -199,14 +197,17 @@ export default function AddOnModal({ onClose, onSave, selected, startDate, endDa
 
                     <AddOnImage
                       addon={addon}
-                      className="w-20 h-20 sm:w-28 sm:h-28 object-cover rounded-lg mb-2 shadow-xs border bg-white"
+                      className={`w-20 h-20 sm:w-28 sm:h-28 object-cover rounded-lg mb-2 shadow-xs border ${isSoldOut ? "bg-stone-200 brightness-90" : "bg-white"}`}
                     />
                     
-                    <h3 className="text-sm font-bold text-stone-800 tracking-tight">{addon.name}</h3>
+                    <h3 className="text-sm font-bold text-stone-800 tracking-tight">{getTarpDisplayName(addon.name)}</h3>
                     <AddOnNotes name={addon.name} size={addon.size} />
-                    <p className="text-xs font-bold mt-0.5" style={{ color: "#43613D" }}>
-                      RM {addon.price}{addon.preview && " with tent"}
+                    <p className={`mt-0.5 font-bold ${addon.standalonePrice != null ? "text-[11px]" : "text-xs"}`} style={{ color: "#43613D" }}>
+                      RM {addon.price}{addon.standalonePrice != null && " with tent"}
                     </p>
+                    {addon.standalonePrice != null && (
+                      <p className="text-[10px] text-stone-600">RM {addon.standalonePrice} without tent</p>
+                    )}
                     {isAvailable && (
                       <span
                         className="mt-1 rounded-md border bg-white/90 px-2 py-0.5 text-[10px] font-bold text-stone-700"
@@ -234,7 +235,7 @@ export default function AddOnModal({ onClose, onSave, selected, startDate, endDa
                           type="button"
                           onClick={() => changeSelectedQuantity(selectedItem, -1)}
                           className="h-6 w-6 rounded-md bg-stone-200 font-bold text-stone-700 hover:bg-stone-300"
-                          aria-label={`Remove one ${addon.name}`}
+                          aria-label={`Remove one ${getTarpDisplayName(addon.name)}`}
                         >
                           −
                         </button>
@@ -246,7 +247,7 @@ export default function AddOnModal({ onClose, onSave, selected, startDate, endDa
                           onClick={() => changeSelectedQuantity(selectedItem, 1)}
                           disabled={(selectedItem.selectedQuantity || 1) >= quantity}
                           className="h-6 w-6 rounded-md bg-stone-800 font-bold text-white hover:bg-stone-700 disabled:cursor-not-allowed disabled:opacity-40"
-                          aria-label={`Add one ${addon.name}`}
+                          aria-label={`Add one ${getTarpDisplayName(addon.name)}`}
                         >
                           +
                         </button>
@@ -288,7 +289,7 @@ export default function AddOnModal({ onClose, onSave, selected, startDate, endDa
                   >
                     <div className="max-w-[80%]">
                       <div className="font-semibold text-stone-800 truncate">
-                        {item.name}{(item.selectedQuantity || 1) > 1 ? ` × ${item.selectedQuantity}` : ""}
+                        {getTarpDisplayName(item.name)}{(item.selectedQuantity || 1) > 1 ? ` × ${item.selectedQuantity}` : ""}
                       </div>
                       <div className="font-bold text-[11px]" style={{ color: "#43613D" }}>
                         +RM {Number(item.price || 0) * (item.selectedQuantity || 1)}

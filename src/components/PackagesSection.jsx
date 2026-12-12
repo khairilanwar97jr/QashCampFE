@@ -325,7 +325,7 @@ export default function PackageSection() {
       imagePosition: "object-[50%_65%]",
     },
     {
-      displayName: "Large Tarp",
+      displayName: "Tarp XL",
       name: "Large Tarp",
       packageId: 13,
       packagePrice: 40,

@@ -22,6 +22,7 @@ import { useParams } from "react-router-dom";
 
 import Navbar from "../components/Navbar";
 import AddOnModal from "../components/AddOnModal";
+import { getTarpDisplayName } from "../data/addOnTarpSizes";
 import TermsModal from "../components/TermsModal";
 
 import packageAwanImg from "../assets/package_A_awan.png";
@@ -966,7 +967,7 @@ export default function Booking() {
                   borderColor: "#B39658"
                 }}
               >
-                {tentPackages[selectedPackage]?.name ?? selectedPackage}
+                {tentPackages[selectedPackage]?.name ?? getTarpDisplayName(selectedPackage)}
               </h2>
               <span className="text-[10px] uppercase font-bold tracking-widest bg-stone-200 px-2.5 py-1 rounded-md text-stone-600 border border-stone-300">
                 Selected Pack
@@ -1313,7 +1314,7 @@ export default function Booking() {
                     {checkoutAddOns.map((a) => (
                       <li key={a.id} className="flex justify-between items-center bg-stone-100/60 px-2.5 py-2 rounded-lg border" style={{ borderColor: "#D3C6A2" }}>
                         <span className="font-semibold text-stone-700">
-                          {a.name}{(a.selectedQuantity || 1) > 1 ? ` × ${a.selectedQuantity}` : ""}
+                          {getTarpDisplayName(a.name)}{(a.selectedQuantity || 1) > 1 ? ` × ${a.selectedQuantity}` : ""}
                         </span>
                         <span className="font-bold" style={{ color: "#43613D" }}>
                           +RM{Number(a.price || 0) * Number(a.selectedQuantity || 1)}

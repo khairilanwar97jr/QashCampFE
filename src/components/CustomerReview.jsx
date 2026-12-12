@@ -2,7 +2,7 @@ import { memo, useCallback, useEffect, useId, useRef, useState } from "react";
 import { useInView, useReducedMotion } from "framer-motion";
 import { CalendarDays, ChevronLeft, ChevronRight, Expand, MapPin, MessageSquareQuote, Package, Star, X } from "lucide-react";
 import { loadCustomerReviews } from "./customerReviewData";
-import reviewBackground from "../assets/parraleximage.jpg";
+import reviewBackground from "../assets/exampleimage2.jpg";
 import "./CustomerReview.css";
 
 const API_URL = import.meta.env.VITE_API_URL;
@@ -190,13 +190,13 @@ export default function CustomerReview() {
       <div className="customer-reviews-content mx-auto max-w-6xl">
         <div className="mb-7 flex flex-col gap-5 sm:mb-9 sm:flex-row sm:items-end sm:justify-between">
           <div className="customer-reviews-heading max-w-xl text-left">
-            <p className="mb-3 flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.2em] text-[#64764e]">
+            <p className="mb-3 flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.2em] text-white/90">
               <MessageSquareQuote size={16} aria-hidden="true" /> From our camping community
             </p>
-            <h2 id={titleId} className="text-3xl leading-tight text-[#3f5d38] sm:text-4xl" style={{ fontFamily: "'Fredoka One', cursive" }}>
+            <h2 id={titleId} className="text-3xl leading-tight text-white sm:text-4xl" style={{ fontFamily: "'Fredoka One', cursive" }}>
               Happy campers, honest reviews.
             </h2>
-            <p className="mt-3 text-sm leading-7 text-[#626953] sm:text-base">
+            <p className="mt-3 text-sm leading-7 text-white/90 sm:text-base">
               Little stories from the great outdoors. Hear what our campers have to say about their Qashcamp experience.
             </p>
           </div>
@@ -280,7 +280,7 @@ export default function CustomerReview() {
             </p>
           </div>
         )}
-        <p className="customer-reviews-footer mt-5 text-center text-xs leading-5 text-[#737766]">A little feedback goes a long way. Thank you for being part of Qashcamp.</p>
+        <p className="customer-reviews-footer mt-5 text-center text-xs leading-5 text-white/90">A little feedback goes a long way. Thank you for being part of Qashcamp.</p>
       </div>
       {selectedPhoto && <ReviewPhotoDialog selected={selectedPhoto} onClose={() => setSelectedPhoto(null)} />}
     </section>

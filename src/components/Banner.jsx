@@ -2,9 +2,18 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 
 const images = [
-  "https://images.unsplash.com/photo-1631635589499-afd87d52bf64?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=1171",
-  "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1600&q=80",
-  "https://images.unsplash.com/photo-1510312305653-8ed496efae75?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=1074",
+  {
+    src: "https://images.unsplash.com/photo-1631635589499-afd87d52bf64?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=1171",
+    shade: "#393725",
+  },
+  {
+    src: "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=1600&q=80",
+    shade: "#233d49",
+  },
+  {
+    src: "https://images.unsplash.com/photo-1510312305653-8ed496efae75?ixlib=rb-4.1.0&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&q=80&w=1074",
+    shade: "#263c28",
+  },
 ];
 
 const phrases = [
@@ -36,12 +45,16 @@ function AnimatedText({ text, delayPerWord = 150, className = "" }) {
   );
 }
 
-export default function Banner() {
+export default function Banner({ onShadeChange }) {
   const navigate = useNavigate();
   const [currentImage, setCurrentImage] = useState(0);
   const [phraseIndex, setPhraseIndex] = useState(0);
   const [visible, setVisible] = useState(true);
   const [buttonAppeared, setButtonAppeared] = useState(false);
+
+  useEffect(() => {
+    onShadeChange?.(images[currentImage].shade);
+  }, [currentImage, onShadeChange]);
 
   // Background slider loop
   useEffect(() => {
@@ -66,13 +79,13 @@ export default function Banner() {
     <div className="relative h-[85vh] min-h-[650px] md:h-screen w-full flex flex-col justify-center items-start text-white overflow-hidden bg-black font-sans">
       
       {/* Background Images */}
-      {images.map((img, index) => (
+      {images.map(({ src }, index) => (
         <div
           key={index}
           className={`absolute inset-0 bg-center bg-cover transition-all duration-[1800ms] cubic-bezier(0.4, 0, 0.2, 1) ${
             index === currentImage ? "opacity-75 scale-100 z-10" : "opacity-0 scale-105 z-0"
           }`}
-          style={{ backgroundImage: `url(${img})` }}
+          style={{ backgroundImage: `url(${src})` }}
         />
       ))}
 
@@ -86,7 +99,7 @@ export default function Banner() {
         {/* Category Tagline */}
         <div className="mb-4 overflow-hidden">
           <span className="text-[10px] md:text-xs font-black tracking-[0.3em] uppercase text-[#FFC107] bg-[#FFC107]/10 border border-[#FFC107]/20 px-3 py-1.5 rounded-md inline-block shadow-sm">
-            Premium Campsite Experience
+            Premium Camping Experience
           </span>
         </div>
 

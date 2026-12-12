@@ -56,29 +56,25 @@ export default function QashcampLogisticsDashboard() {
   // ANIMATION
   // =========================
   const dashboardRef = useRef(null);
-  const [isVisible, setIsVisible] = useState(false);
+  const [dashboardPosition, setDashboardPosition] = useState('below');
 
   useEffect(() => {
+    if (!dashboardRef.current || typeof IntersectionObserver !== 'function') return undefined;
+
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry.isIntersecting) {
-          setIsVisible(true);
-        }
+        const viewportTop = entry.rootBounds?.top ?? 0;
+        setDashboardPosition(entry.intersectionRatio >= 0.2
+          ? 'visible'
+          : entry.boundingClientRect.top < viewportTop ? 'above' : 'below');
       },
       {
         threshold: 0.2,
       }
     );
 
-    if (dashboardRef.current) {
-      observer.observe(dashboardRef.current);
-    }
-
-    return () => {
-      if (dashboardRef.current) {
-        observer.unobserve(dashboardRef.current);
-      }
-    };
+    observer.observe(dashboardRef.current);
+    return () => observer.disconnect();
   }, []);
 
   // =========================
@@ -277,16 +273,14 @@ export default function QashcampLogisticsDashboard() {
   }, [loading]);
 
   return (
-    <div
-      ref={dashboardRef}
-      className={`w-full px-4 py-12 transition-all duration-[1200ms] ease-[cubic-bezier(0.22,1,0.36,1)] transform
-      ${
-        isVisible
-          ? 'opacity-100 translate-y-0 scale-100'
-          : 'opacity-0 translate-y-20 scale-95'
-      }`}
-    >
-      <div className="w-full max-w-6xl mx-auto overflow-hidden rounded-2xl border border-[#e8e1cd] bg-white text-black shadow-[0_18px_55px_rgba(25,28,26,0.12)] font-sans">
+    <div ref={dashboardRef} className="w-full px-4 py-12">
+      <div
+        className={`w-full max-w-6xl mx-auto overflow-hidden rounded-2xl border border-[#e8e1cd] bg-white text-black shadow-[0_18px_55px_rgba(25,28,26,0.12)] font-sans transition-[opacity,transform] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transform-none motion-reduce:opacity-100 motion-reduce:transition-none focus-within:transform-none focus-within:opacity-100 ${
+          dashboardPosition === 'visible' || typeof IntersectionObserver !== 'function'
+            ? 'opacity-100 translate-y-0 scale-100 duration-[1200ms]'
+            : `opacity-0 scale-95 duration-500 ${dashboardPosition === 'above' ? '-translate-y-20' : 'translate-y-20'}`
+        }`}
+      >
 
         {/* HEADER */}
         <header
