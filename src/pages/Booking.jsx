@@ -27,7 +27,7 @@ import TermsModal from "../components/TermsModal";
 
 import packageAwanImg from "../assets/package_A_awan.png";
 import packagePurnamaImg from "../assets/package_B_purnama.png";
-import packageSenjaImg from "../assets/package_C_senja.png";
+import packageSenjaImg from "../assets/package_C_senja.webp";
 import packageLestariImg from "../assets/package_D_lestari.png";
 import packageEmbunImg from "../assets/package_E_embun.png";
 import packageAuroraImg from "../assets/package_F_aurora.png";
@@ -245,6 +245,13 @@ export default function Booking() {
     isStandaloneCheckout ? standaloneAddOnId : undefined
   );
   const isTent = tentAvailability.mode === "tent";
+  const datesLoading = blockedDatesLoading || tentAvailability.mode === "checking";
+  const dateLoadingStatus = (
+    <span role="status" className="inline-flex items-center gap-2 rounded-full bg-[#E9F0E3] px-3 py-2 text-xs font-semibold text-[#43613D]">
+      <span aria-hidden="true" className="h-4 w-4 rounded-full border-2 border-[#43613D]/25 border-t-[#43613D] motion-safe:animate-spin" />
+      Checking available dates…
+    </span>
+  );
   const supportsQuantity = isTent || isStandaloneCheckout;
   const maxQuantity = tentAvailability.range?.quantity;
   const quantity = isExistingBooking
@@ -773,6 +780,11 @@ export default function Booking() {
         <div className="grid grid-cols-7 gap-0.5 text-center text-[10px] font-bold uppercase text-stone-400 sm:gap-1">
           {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((day) => <span key={day}>{day}</span>)}
         </div>
+        {isTent && !tentAvailability.calendar ? (
+          <div className="mt-1 grid h-44 place-items-center sm:h-48">
+            {dateLoadingStatus}
+          </div>
+        ) : (
         <div className="mt-1 grid grid-cols-7 gap-0.5 sm:gap-1">
           {Array.from({ length: firstWeekday }, (_, index) => <span key={`blank-${index}`} />)}
           {Array.from({ length: daysInMonth }, (_, index) => {
@@ -808,10 +820,10 @@ export default function Booking() {
             );
           })}
         </div>
+        )}
         <p className="mt-3 text-[10px] font-semibold text-stone-500">
           <span className="text-stone-400">Grey</span> = past, <span className="text-red-500">red</span> = booked.
         </p>
-        {isTent && !tentAvailability.calendar && <p role="status" className="mt-2 text-xs">Checking dates…</p>}
         {isTent && tentAvailability.calendar?.error && (
           <button type="button" className="mt-2 text-xs font-semibold underline" onClick={tentAvailability.refresh}>
             Some dates could not be checked. Retry
@@ -1116,7 +1128,7 @@ export default function Booking() {
                   <div className="relative">
                     <button
                       type="button"
-                      disabled={blockedDatesLoading || tentAvailability.mode === "checking" || tentAvailability.mode === "error" || isFinalPayment}
+                      disabled={datesLoading || tentAvailability.mode === "error" || isFinalPayment}
                       onClick={() => {
                         if (startDate) {
                           const [year, month] = startDate.split("-").map(Number);
@@ -1127,7 +1139,7 @@ export default function Booking() {
                       className="flex w-full items-center justify-between rounded-xl border bg-stone-50 p-3 text-left text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
                       style={{ borderColor: "#E5DCB9", color: startDate ? "#43613D" : "#78716C" }}
                     >
-                      <span>{blockedDatesLoading ? "Loading dates…" : startDate || "Select start date"}</span>
+                      <span>{datesLoading ? "Loading dates…" : startDate || "Select start date"}</span>
                       <span aria-hidden="true">📅</span>
                     </button>
                     {activeDatePicker === "start" && renderCalendar("start")}
@@ -1141,7 +1153,7 @@ export default function Booking() {
                   <div className="relative">
                     <button
                       type="button"
-                      disabled={blockedDatesLoading || tentAvailability.mode === "checking" || tentAvailability.mode === "error" || isFinalPayment}
+                      disabled={datesLoading || tentAvailability.mode === "error" || isFinalPayment}
                       onClick={() => {
                         if (endDate) {
                           const [year, month] = endDate.split("-").map(Number);
@@ -1152,7 +1164,7 @@ export default function Booking() {
                       className="flex w-full items-center justify-between rounded-xl border bg-stone-50 p-3 text-left text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
                       style={{ borderColor: "#E5DCB9", color: endDate ? "#43613D" : "#78716C" }}
                     >
-                      <span>{blockedDatesLoading ? "Loading dates…" : endDate || "Select end date"}</span>
+                      <span>{datesLoading ? "Loading dates…" : endDate || "Select end date"}</span>
                       <span aria-hidden="true">📅</span>
                     </button>
                     {activeDatePicker === "end" && renderCalendar("end")}
@@ -1165,7 +1177,7 @@ export default function Booking() {
                   {dateAvailabilityMessage}
                 </p>
               )}
-              {tentAvailability.mode === "checking" && <p role="status" className="mt-2 text-xs">Checking tent inventory…</p>}
+              {datesLoading && <div className="mt-2">{dateLoadingStatus}</div>}
               {tentAvailability.mode === "error" && (
                 <button type="button" onClick={tentAvailability.refresh} className="mt-2 self-start text-xs font-semibold text-red-700 underline">
                   Tent inventory could not be checked. Retry

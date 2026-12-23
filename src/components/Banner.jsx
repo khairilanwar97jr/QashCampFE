@@ -132,7 +132,7 @@ export default function Banner({ onShadeChange }) {
               buttonAppeared ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
             }`}
           >
-            <span>Explore Gallery</span>
+            <span>Explore Catalog</span>
             <svg 
               className="w-4 h-4 transform group-hover/btn:translate-x-1 transition-transform duration-300" 
               fill="none" 

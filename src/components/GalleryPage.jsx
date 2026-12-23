@@ -7,12 +7,13 @@ import TentCareSection from "./TentCareSection";
 import { useNavigate } from "react-router-dom";
 
 // Importing your image assets
-import img1 from "../assets/sewa_1-optimized.jpg";
+import img1 from "../assets/sewa_1-optimized.webp";
 import img2 from "../assets/sewa_2-optimized.jpg";
 import img3 from "../assets/sewa_3-optimized.jpg";
-import img4 from "../assets/add_on1-optimized.jpg";
-import img5 from "../assets/add_on2-optimized.jpg";
-import img6 from "../assets/add_on3-optimized.jpg";
+import campEssentials from "../assets/add_on1.webp";
+import cookingAndSleep from "../assets/add_on2.webp";
+import campAccessories from "../assets/add_on3.webp";
+import tarpsAndDomes from "../assets/add_on4.webp";
 import img7 from "../assets/term-optimized.jpg";
 
 export default function GalleryPage() {
@@ -40,22 +41,28 @@ export default function GalleryPage() {
       description: "Your next escape, elevated. Khemah Naturehike untuk 6-8 orang dengan warna earthy dan siluet elegan. Ruang untuk berkumpul, suasana untuk slow down. a standout setup for your next camping trip."
     },
     {
-      img: img4,
-      tag: "Add-On Utility",
-      title: "Comfort & Power Upgrades",
-      description: "Extra essential power stations, lighting extensions, and utility upgrades to keep your campsite running smoothly all night long."
+      img: campEssentials,
+      tag: "Camp Essentials",
+      title: "Chairs, Table, BBQ Pit & Lights",
+      description: "Set up your dining area with folding chairs, a portable table and a BBQ pit. Add a lantern or string bulbs for the evening."
     },
     {
-      img: img5,
-      tag: "Add-On Comfort",
-      title: "Premium Outdoor Accessories",
-      description: "Cozy additions, premium chairs, and modular tables to enhance your chill zones and maximize outdoor relaxation."
+      img: cookingAndSleep,
+      tag: "Cooking & Comfort",
+      title: "Portable Stove, Lights & Air Mattresses",
+      description: "Choose a portable stove, string lights or a Blackdog lamp. For sleeping, pick a manual or automatic air mattress."
     },
     {
-      img: img6,
-      tag: "Sleep Well",
-      title: "Add-On Sleeping Comfort",
-      description: "Sometimes the night gets chilly. Upgrade your sleeping setup with extra blankets, sleeping pads, and cozy bedding for a warm and restful sleep under the stars."
+      img: campAccessories,
+      tag: "Camp Accessories",
+      title: "Fan, Storage Rack, Fire Pit & Poles",
+      description: "Keep gear organized with a storage rack, cool down with a portable fan or add a fire pit. Extra flysheet and awning poles are also available."
+    },
+    {
+      img: tarpsAndDomes,
+      tag: "Shelter",
+      title: "Tarps & Domes",
+      description: "Choose from three tarp sizes or add a manual or automatic dome for extra shelter."
     },
     {
       img: img7,

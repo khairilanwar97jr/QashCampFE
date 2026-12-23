@@ -12,8 +12,25 @@ const domePreviews = [
   { id: "preview-large-tarp", addOnId: 20, name: "Large Tarp", size: "500 × 400 cm", price: 20, standalonePrice: 40, imageUrl: largeTarpImage, preview: true },
 ];
 
+const allItemOrder = [
+  /lamp|lantern|light|bulb|shoietrip|shinetrip/,
+  /bbq|barbe[qc]ue/,
+  /firepit/,
+  /stove|dapur/,
+  /chair|kerusi/,
+  /fan|kipas/,
+  /matt?ress|airbed|tilam/,
+];
+
+function itemPriority({ name }) {
+  const normalized = (name ?? "").toLowerCase().replace(/[^a-z0-9]/g, "");
+  const rank = allItemOrder.findIndex((pattern) => pattern.test(normalized));
+  return rank === -1 ? allItemOrder.length : rank;
+}
+
 export function getVisibleAddOns(addOns, category, excludedAddOnId) {
   const visible = addOns.filter((addOn) => matchesAddOnCategory(addOn, category));
+  if (category === "All") return visible.sort((a, b) => itemPriority(a) - itemPriority(b));
   if (category !== "Dome") return visible;
 
   const normalizeName = (name) => (name ?? "").toLowerCase().replace(/\s/g, "");

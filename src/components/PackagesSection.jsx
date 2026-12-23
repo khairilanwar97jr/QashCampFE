@@ -21,7 +21,7 @@ import { Button } from "./ui/Button";
 import { AnimatePresence, motion } from "framer-motion";
 import packageAwanImg from "@/assets/package_A_awan.png";
 import packagePurnamaImg from "@/assets/package_B_purnama.png";
-import packageSenjaImg from "@/assets/package_C_senja.png";
+import packageSenjaImg from "@/assets/package_C_senja.webp";
 import packageLestariImg from "@/assets/package_D_lestari.png";
 import lestariAds1 from "@/assets/lestari_ads1.webp";
 import lestariAds2 from "@/assets/lestari_ads2.webp";
